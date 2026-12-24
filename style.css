@@ -48,3 +48,23 @@ input { border: 1px solid transparent; background: #f3f4f8; border-radius: 999px
 input:focus { outline: 2px solid var(--brand); background: #fff; }
 tbody tr:hover { background: #f7f7ff; }
 button, a.button { border-radius: 999px; padding: 0.7rem 1.5rem; background: linear-gradient(135deg, #4f46e5, #7c3aed); box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.6); }
+
+/* App-style layout */
+main { max-width: 64rem; }
+#record:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-top: 1.2rem; }
+#record .card { margin: 0; min-width: 0; animation: rise 0.45s ease both; }
+#record > :nth-child(-n+3), #record > section.card, #record > p { grid-column: 1 / -1; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+h1 { display: grid; grid-template-columns: auto 1fr; column-gap: 0.9rem; align-items: center; font-size: 1.9rem; }
+h1::before { content: "✚"; grid-row: span 2; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 18px; color: #fff; font-size: 1.6rem; background: linear-gradient(135deg, #4f46e5, #06b6d4); box-shadow: 0 12px 24px -10px #4f46e5; }
+/* Patient banner */
+#record > :first-child { position: relative; overflow: hidden; border: 0; color: #fff; padding: 1.8rem; background: linear-gradient(120deg, #1e1b4b, #4338ca 55%, #0891b2); }
+#record > :first-child h2 { color: #c7d2fe; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; }
+#record > :first-child::after { content: ""; position: absolute; width: 14rem; height: 14rem; right: -3rem; top: -6rem; border-radius: 50%; background: rgba(255, 255, 255, 0.1); }
+#identity { font-size: 1.5rem; }
+.tiles td:nth-child(2) { font-size: 1.45rem; }
+.scroll thead th { position: sticky; top: 0; background: #fff; }
+ul { max-height: 15rem; overflow: auto; }
+#record li { padding: 0.55rem 0.8rem; margin-bottom: 0.35rem; border: 0; border-radius: 12px; background: #f6f7fb; }
+#record > p { text-align: center; }
+@media (max-width: 40rem) { #record:not([hidden]) { grid-template-columns: minmax(0, 1fr); } }
