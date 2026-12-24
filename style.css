@@ -68,3 +68,4 @@ ul { max-height: 15rem; overflow: auto; }
 #record li { padding: 0.55rem 0.8rem; margin-bottom: 0.35rem; border: 0; border-radius: 12px; background: #f6f7fb; }
 #record > p { text-align: center; }
 @media (max-width: 40rem) { #record:not([hidden]) { grid-template-columns: minmax(0, 1fr); } }
+#record > div:has(#immunizations) { grid-column: 1 / -1; }
