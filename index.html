@@ -15,6 +15,9 @@
     textarea { width: 100%; min-height: 6rem; }
     .error { color: #8a1f1f; }
     .muted { color: #444; }
+    input { font: inherit; width: 100%; box-sizing: border-box; padding: 0.4rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.4rem; }
+    th, td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid #ddd; vertical-align: top; }
     #qr { display: none; margin-top: 0.75rem; }
   </style>
 </head>
@@ -30,20 +33,37 @@
       </ul>
     </section>
 
+    <p id="loading" class="muted" hidden>Loading your record…</p>
+
     <section id="record" hidden>
       <h2>Patient</h2>
       <p id="identity"></p>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
+      <h2>Key measures</h2>
+      <table>
+        <thead><tr><th scope="col">Measure</th><th scope="col">Latest value</th><th scope="col">Date</th></tr></thead>
+        <tbody id="measures"></tbody>
+      </table>
+
+      <h2>Lab results</h2>
+      <label for="lab-search">Search by test name (newest first)</label>
+      <input id="lab-search" type="search" placeholder="for example: glucose">
+      <p id="lab-status" class="muted" aria-live="polite"></p>
+      <table>
+        <thead><tr><th scope="col">Date</th><th scope="col">Test</th><th scope="col">Result</th></tr></thead>
+        <tbody id="labs"></tbody>
+      </table>
+
+      <h2>Active problems</h2>
+      <ul id="active-problems"></ul>
+      <h2>Resolved or inactive problems</h2>
+      <ul id="past-problems"></ul>
       <h2>Allergies</h2>
       <ul id="allergies"></ul>
       <h2>Medications</h2>
       <ul id="medications"></ul>
       <h2>Immunizations</h2>
       <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
 
       <section>
         <h2>SMART Health Link</h2>
@@ -63,6 +83,15 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+    var failed = {}; // which requests failed, so "failed" never looks like "none"
+
+    // LOINC codes for the four key measures.
+    var MEASURES = [
+      { label: "Height", codes: ["8302-2"] },
+      { label: "Blood pressure", codes: ["85354-9"] },
+      { label: "HDL cholesterol", codes: ["2085-9"] },
+      { label: "LDL cholesterol", codes: ["18262-6", "13457-7", "2089-1"] }
+    ];
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -86,37 +115,53 @@
     // The sandbox does not implement Patient/$summary. These reads are the
     // sections of an International Patient Summary, scoped to the signed-in patient.
     function loadSummary(client) {
-      var id = client.patient.id;
+      var id = encodeURIComponent(client.patient.id); // the patient from sign-in
+      var forPatient = "?patient=" + id + "&_count=100";
+      var measureCodes = MEASURES.reduce(function (all, m) { return all.concat(m.codes); }, [])
+        .map(function (code) { return "http://loinc.org|" + code; }).join(",");
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("loading").hidden = false;
+
       return Promise.all([
         client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "problems", "Condition" + forPatient),
+        search(client, "allergies", "AllergyIntolerance" + forPatient),
+        search(client, "medications", "MedicationRequest" + forPatient),
+        search(client, "immunizations", "Immunization" + forPatient),
+        search(client, "labs", "Observation" + forPatient + "&category=laboratory"),
+        search(client, "measures", "Observation" + forPatient + "&code=" + encodeURIComponent(measureCodes))
       ]).then(function (rows) {
+        var labs = newestFirst(rows[5]);
         summary = {
           patient: rows[0],
           problems: rows[1],
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          labs: labs,
+          measures: newestFirst(rows[6]),
+          results: labs.slice(0, 20) // the shared summary carries the 20 newest labs
         };
         return summary;
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+    // Reads every page of a search, not only the first one.
+    function search(client, name, url) {
+      return client.request(url, { pageLimit: 0, flat: true })
+        .then(function (resources) {
+          return (resources || []).filter(function (r) {
+            return r && r.resourceType !== "OperationOutcome";
+          });
         })
-        .catch(function () { return []; });
+        .catch(function () {
+          failed[name] = true;
+          return [];
+        });
     }
 
     function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
+      document.getElementById("loading").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
       document.getElementById("identity").textContent = [
@@ -125,19 +170,124 @@
         patient.birthDate || "birth date not recorded",
         formatAge(patient.birthDate)
       ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+
+      showMeasures(data.measures);
+      showLabs("");
+      document.getElementById("lab-search").addEventListener("input", function (event) {
+        showLabs(event.target.value);
+      });
+
+      var active = data.problems.filter(isActive);
+      var past = data.problems.filter(function (item) { return !isActive(item); });
+      fillList("active-problems", active, function (item) { return codeText(item.code); },
+        "problems", "active problem records");
+      fillList("past-problems", past, function (item) {
+        return codeText(item.code) + " (" + (clinicalStatus(item) || "status not recorded") + ")";
+      }, "problems", "resolved or inactive problem records");
+      fillList("allergies", data.allergies, function (item) { return codeText(item.code); },
+        "allergies", "allergy records");
+      fillList("medications", data.medications, function (item) {
+        return medicationName(item) + " (" + (item.status || "status not recorded") + ")";
+      }, "medications", "medication records");
+      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); },
+        "immunizations", "immunization records");
     }
 
-    function fillList(id, items, label) {
+    function showMeasures(observations) {
+      var body = document.getElementById("measures");
+      body.textContent = "";
+      MEASURES.forEach(function (measure) {
+        // observations are already newest first, so the first match is the latest
+        var found = observations.filter(function (o) {
+          return ((o.code && o.code.coding) || []).some(function (c) {
+            return measure.codes.indexOf(c.code) !== -1;
+          });
+        })[0];
+        var missing = failed.measures ? "Could not load" : "Not recorded";
+        addRow(body, [
+          measure.label,
+          found ? resultValue(found) : missing,
+          found ? resultDate(found) : "—"
+        ]);
+      });
+    }
+
+    function showLabs(query) {
+      var body = document.getElementById("labs");
+      var status = document.getElementById("lab-status");
+      var wanted = query.trim().toLowerCase();
+      var matches = summary.labs.filter(function (o) {
+        return (codeText(o.code) || "").toLowerCase().indexOf(wanted) !== -1;
+      });
+      body.textContent = "";
+      matches.forEach(function (o) {
+        addRow(body, [resultDate(o), codeText(o.code) || "Unnamed test", resultValue(o)]);
+      });
+      if (failed.labs) status.textContent = "Could not load lab results. This does not mean there are none.";
+      else if (!summary.labs.length) status.textContent = "The server returned no lab results.";
+      else if (!matches.length) status.textContent = "No lab result matches your search.";
+      else status.textContent = "Showing " + matches.length + " of " + summary.labs.length + " lab results.";
+    }
+
+    function addRow(body, cells) {
+      var row = document.createElement("tr");
+      cells.forEach(function (text) {
+        var cell = document.createElement("td");
+        cell.textContent = text;
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    }
+
+    function newestFirst(observations) {
+      function time(o) {
+        return Date.parse(o.effectiveDateTime || (o.effectivePeriod && o.effectivePeriod.start) || o.issued || "") || 0;
+      }
+      return observations.slice().sort(function (a, b) { return time(b) - time(a); });
+    }
+
+    function resultDate(o) {
+      var date = o.effectiveDateTime || (o.effectivePeriod && o.effectivePeriod.start) || o.issued;
+      return date ? date.slice(0, 10) : "Date not recorded";
+    }
+
+    function resultValue(o) {
+      function amount(q) {
+        if (!q || q.value == null) return "";
+        return Math.round(q.value * 100) / 100 + (q.unit ? " " + q.unit : "");
+      }
+      // Blood pressure keeps its two numbers in "component".
+      var parts = o.component || [];
+      var pressure = ["8480-6", "8462-4"].map(function (code) {
+        var part = parts.filter(function (p) {
+          return ((p.code && p.code.coding) || []).some(function (c) { return c.code === code; });
+        })[0];
+        return part ? amount(part.valueQuantity) : "";
+      });
+      if (pressure[0] || pressure[1]) {
+        return "Systolic " + (pressure[0] || "not recorded") + ", diastolic " + (pressure[1] || "not recorded");
+      }
+      return amount(o.valueQuantity) || o.valueString || codeText(o.valueCodeableConcept) || "Not recorded";
+    }
+
+    function clinicalStatus(condition) {
+      var status = condition.clinicalStatus;
+      var coding = status && (status.coding || [])[0];
+      return (coding && coding.code) || "";
+    }
+
+    function isActive(condition) {
+      return ["active", "recurrence", "relapse", ""].indexOf(clinicalStatus(condition)) !== -1;
+    }
+
+    function fillList(id, items, label, name, what) {
       var list = document.getElementById(id);
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = failed[name]
+          ? "Could not load. This does not mean there are none."
+          : "The server returned no " + what + ".";
         list.appendChild(empty);
         return;
       }
@@ -226,11 +376,11 @@
         title: "International Patient Summary",
         author: [{ display: "SMART Patient App" }],
         section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
+          section("Problems", "11450-4", problems, failed.problems),
+          section("Allergies and intolerances", "48765-2", allergies, failed.allergies),
+          section("Medications", "10160-0", medications, failed.medications),
+          section("Immunizations", "11369-6", immunizations, failed.immunizations),
+          section("Results", "30954-2", results, failed.labs)
         ]
       };
       entries.unshift(entry(composition));
@@ -248,12 +398,12 @@
       return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
     }
 
-    function section(title, code, entries) {
+    function section(title, code, entries, loadFailed) {
       var section = { title: title, code: loinc(code, title) };
       if (entries.length) {
         section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
       } else {
-        section.emptyReason = { text: "No information available" };
+        section.emptyReason = { text: loadFailed ? "Could not be loaded from the server" : "No information available" };
       }
       return section;
     }
@@ -273,16 +423,6 @@
       return codeText(resource.medicationCodeableConcept)
         || (resource.medicationReference && resource.medicationReference.display)
         || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
     }
 
     function formatName(patient) {
@@ -314,6 +454,7 @@
     }
 
     function showError(error) {
+      document.getElementById("loading").hidden = true;
       var node = document.getElementById("error");
       node.hidden = false;
       node.textContent = (error && error.message) || String(error);
