@@ -47,7 +47,7 @@
 
       <h2>Lab results</h2>
       <label for="lab-search">Search by test name (newest first)</label>
-      <input id="lab-search" type="search" placeholder="for example: glucose">
+      <input id="lab-search" type="search" placeholder="for example: cholesterol">
       <p id="lab-status" class="muted" aria-live="polite"></p>
       <table>
         <thead><tr><th scope="col">Date</th><th scope="col">Test</th><th scope="col">Result</th></tr></thead>
@@ -88,7 +88,7 @@
     // LOINC codes for the four key measures.
     var MEASURES = [
       { label: "Height", codes: ["8302-2"] },
-      { label: "Blood pressure", codes: ["85354-9"] },
+      { label: "Blood pressure", codes: ["85354-9", "55284-4"] },
       { label: "HDL cholesterol", codes: ["2085-9"] },
       { label: "LDL cholesterol", codes: ["18262-6", "13457-7", "2089-1"] }
     ];

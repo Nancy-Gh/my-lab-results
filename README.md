@@ -8,7 +8,7 @@
 1. Open https://nancy-gh.github.io/my-lab-results/launch.html
 2. The SMART Health IT R4 sandbox opens. Choose the patient **Abdul Koepp** and approve the request.
 3. You are in when the page shows **Abdul Koepp** under *Patient*.
-4. Type `glucose` in the lab search box. Only glucose results remain, newest first.
+4. Type `cholesterol` in the lab search box. Only cholesterol results remain, newest first.
 
 Sandbox data can be reset, so a test patient may change or disappear.
 To see height, blood pressure, HDL and LDL, try the patient **Abe604 Merle11 White193**.
@@ -34,7 +34,7 @@ Sandbox: [SMART Health IT R4](https://launch.smarthealthit.org/). The code is in
 | --- | --- |
 | `Patient/{id}` | Name, gender, birth date, age |
 | `Observation?patient={id}&category=laboratory` | Lab results list |
-| `Observation?patient={id}&code=...` (LOINC) | Height 8302-2, blood pressure 85354-9, HDL 2085-9, LDL 18262-6, 13457-7, 2089-1 |
+| `Observation?patient={id}&code=...` (LOINC) | Height 8302-2, blood pressure 85354-9, 55284-4, HDL 2085-9, LDL 18262-6, 13457-7, 2089-1 |
 | `Condition?patient={id}` | Problems |
 | `AllergyIntolerance?patient={id}` | Allergies |
 | `MedicationRequest?patient={id}` | Medications and their status |
