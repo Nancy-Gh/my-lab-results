@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Lab Results</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -19,16 +19,16 @@
     table { width: 100%; border-collapse: collapse; margin-top: 0.4rem; }
     th, td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid #ddd; vertical-align: top; }
     #qr { display: none; margin-top: 0.75rem; }
-  </style>
+  </style> <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <h1>My Lab Results<small>Your health record, clear and easy to search</small></h1>
 
-    <section id="signed-out">
+    <section id="signed-out" class="card">
       <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
       <ul>
-        <li><a href="./launch.html">Sign in</a></li>
+        <li><a class="button" href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
       </ul>
     </section>
@@ -36,36 +36,36 @@
     <p id="loading" class="muted" hidden>Loading your record…</p>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+      <div class="card"><h2>Patient</h2>
+      <p id="identity"></p></div>
 
-      <h2>Key measures</h2>
-      <table>
+      <div class="card"><h2>Key measures</h2>
+      <table class="tiles">
         <thead><tr><th scope="col">Measure</th><th scope="col">Latest value</th><th scope="col">Date</th></tr></thead>
         <tbody id="measures"></tbody>
-      </table>
+      </table></div>
 
-      <h2>Lab results</h2>
+      <div class="card"><h2>Lab results</h2>
       <label for="lab-search">Search by test name (newest first)</label>
       <input id="lab-search" type="search" placeholder="for example: cholesterol">
       <p id="lab-status" class="muted" aria-live="polite"></p>
-      <table>
+      <div class="scroll"><table>
         <thead><tr><th scope="col">Date</th><th scope="col">Test</th><th scope="col">Result</th></tr></thead>
         <tbody id="labs"></tbody>
-      </table>
+      </table></div></div>
 
-      <h2>Active problems</h2>
-      <ul id="active-problems"></ul>
-      <h2>Resolved or inactive problems</h2>
-      <ul id="past-problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
+      <div class="card"><h2>Active problems</h2>
+      <ul id="active-problems"></ul></div>
+      <div class="card"><h2>Resolved or inactive problems</h2>
+      <ul id="past-problems"></ul></div>
+      <div class="card"><h2>Allergies</h2>
+      <ul id="allergies"></ul></div>
+      <div class="card"><h2>Medications</h2>
+      <ul id="medications"></ul></div>
+      <div class="card"><h2>Immunizations</h2>
+      <ul id="immunizations"></ul></div>
 
-      <section>
+      <section class="card">
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
         <p><button id="share" type="button">Create health link</button></p>
@@ -77,7 +77,7 @@
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
-    <p id="error" class="error" hidden></p>
+    <p id="error" class="error" hidden></p><p class="foot">Demo app. Made-up (synthetic) data only. Not for medical decisions.</p>
   </main>
   <script>
     var params = new URLSearchParams(location.search);

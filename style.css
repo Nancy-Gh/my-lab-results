@@ -1,0 +1,33 @@
+/* Visual design only. No app logic here. */
+:root { --ink: #16313f; --soft: #5b7280; --line: #dde7ec; --brand: #0b6e74; --bg: #f2f6f8; }
+body { margin: 0; max-width: none; padding: 0; background: var(--bg); color: var(--ink); }
+main { max-width: 52rem; margin: 0 auto; padding: 0 1rem 3rem; }
+h1 { background: linear-gradient(135deg, #0b6e74, #124e78); color: #fff; margin: 0 calc(50% - 50vw); padding: 1.6rem max(1rem, calc(50vw - 25rem)); font-size: 1.9rem; }
+h1 small { display: block; font-size: 0.95rem; font-weight: 400; opacity: 0.9; }
+h2 { font-size: 1.1rem; margin: 0 0 0.7rem; color: var(--brand); }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1.2rem 1.3rem; margin-top: 1.1rem; box-shadow: 0 1px 3px rgba(20, 50, 70, 0.07); }
+section { margin-top: 0; }
+#identity { font-size: 1.15rem; font-weight: 600; margin: 0; }
+th { color: var(--soft); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+th, td { border-bottom: 1px solid var(--line); padding: 0.55rem 0.5rem; }
+td:first-child { white-space: nowrap; }
+tbody tr:hover { background: #f5fafb; }
+/* Key measures shown as tiles */
+.tiles thead { display: none; }
+.tiles, .tiles tbody { display: block; }
+.tiles tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.7rem; }
+.tiles tr { display: flex; flex-direction: column; background: var(--bg); border-left: 4px solid var(--brand); border-radius: 10px; padding: 0.7rem 0.8rem; }
+.tiles td { border: 0; padding: 0; white-space: normal; }
+.tiles td:nth-child(1) { font-size: 0.8rem; color: var(--soft); white-space: normal; }
+.tiles td:nth-child(2) { font-size: 1.25rem; font-weight: 700; margin: 0.15rem 0; }
+.tiles td:nth-child(3) { font-size: 0.8rem; color: var(--soft); }
+.scroll { max-height: 24rem; overflow: auto; }
+input { border: 1px solid #b9ccd5; border-radius: 8px; margin-top: 0.3rem; }
+ul { list-style: none; padding: 0; }
+li { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+li:last-child { border-bottom: 0; }
+button, a.button { display: inline-block; font: inherit; font-weight: 600; background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 0.6rem 1.2rem; cursor: pointer; text-decoration: none; }
+a { color: var(--brand); }
+#signed-out ul li { border: 0; }
+textarea { border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; }
+.foot { color: var(--soft); font-size: 0.85rem; text-align: center; margin-top: 1.5rem; }
