@@ -5,6 +5,8 @@
 
 ## Try it
 
+Launch mode: **standalone patient launch**. There is nothing to type or configure.
+
 1. Open https://nancy-gh.github.io/my-lab-results/launch.html
 2. The SMART Health IT R4 sandbox opens. Choose the patient **Abdul Koepp** and approve the request.
 3. You are in when the page shows **Abdul Koepp** under *Patient*.
@@ -45,6 +47,8 @@ The app sorts observations by date. Blood pressure is one Observation with two c
 
 ## 3. SMART on FHIR sign-in
 
+Library: the SMART on FHIR JavaScript client, `fhirclient` 3.0.1.
+
 | Setting | In this app |
 | --- | --- |
 | Launch type | Standalone patient launch. It starts at `launch.html`; the `3` in `launchOptions` selects patient sign-in |
@@ -54,7 +58,7 @@ The app sorts observations by date. Blood pressure is one Observation with two c
 | Start authorization | `FHIR.oauth2.authorize()` in `launch.html` |
 | Complete authorization | `FHIR.oauth2.ready()` in `index.html` exchanges the returned code for an access token |
 
-The patient chosen at sign-in comes back with the token. The app reads it as `client.patient.id`.
+**Workflow:** after you approve, the sandbox returns an authorization code. `FHIR.oauth2.ready()` exchanges it for an access token, and the library sends that token with each FHIR request. The token response also identifies the patient chosen at sign-in (the patient context). The app reads it as `client.patient.id` and uses it in every search.
 
 | Scope | Why |
 | --- | --- |
